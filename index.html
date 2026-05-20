@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>HMR Card Counting</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HMR">
+<meta name="theme-color" content="#000000">
+
+<style>
+
+:root{
+--bg:#050505;
+--gold:#f5d06f;
+--line:#3a2c12;
+--text:#f7e7b3;
+--blue:#60a5fa;
+--red:#f87171;
+--green:#34d399;
+--orange:#fb923c;
+}
+
+*{
+box-sizing:border-box;
+-webkit-tap-highlight-color:transparent;
+}
+
+body{
+margin:0;
+background:#000;
+color:var(--text);
+font-family:Arial,"Microsoft JhengHei",sans-serif;
+}
+
+.app{
+max-width:920px;
+margin:auto;
+padding:10px;
+}
+
+.logo{
+border:1px solid var(--line);
+border-radius:18px;
+padding:12px;
+text-align:center;
+background:#111;
+margin-bottom:10px;
+}
+
+.logo-title{
+font-size:24px;
+font-weight:900;
+color:#fff2c7;
+}
+
+.logo-sub{
+font-size:11px;
+color:#c9a85b;
+margin-top:4px;
+}
+
+.top{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+}
+
+.side{
+border:1px solid var(--line);
+border-radius:18px;
+padding:10px;
+background:#111;
+}
+
+.side-title{
+font-size:18px;
+font-weight:900;
+text-align:center;
+margin-bottom:10px;
+}
+
+.card-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+}
+
+.card-cell{
+height:60px;
+border-radius:12px;
+border:1px solid #555;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:20px;
+font-weight:900;
+background:#1b1b1b;
+cursor:pointer;
+}
+
+.card-cell.span2{
+grid-column:1 / span 2;
+}
+
+.main-panel,
+.predict,
+.keys-panel,
+.history-panel{
+margin-top:10px;
+border:1px solid var(--line);
+border-radius:18px;
+padding:12px;
+background:#111;
+}
+
+.info-row{
+display:flex;
+gap:10px;
+align-items:center;
+}
+
+.badge{
+padding:8px 12px;
+border-radius:999px;
+font-weight:900;
+background:#222;
+}
+
+.player{
+color:var(--blue);
+}
+
+.banker{
+color:var(--red);
+}
+
+.winner{
+flex:1;
+text-align:center;
+font-size:22px;
+font-weight:900;
+}
+
+.btn{
+border:none;
+padding:10px 14px;
+border-radius:12px;
+font-weight:900;
+cursor:pointer;
+}
+
+.predict-line{
+font-size:28px;
+font-weight:900;
+}
+
+.predict-meta{
+margin-top:8px;
+font-size:15px;
+color:#d8c28a;
+}
+
+.stats{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:8px;
+margin-top:12px;
+}
+
+.stat{
+border:1px solid #555;
+border-radius:12px;
+padding:10px;
+text-align:center;
+background:#1a1a1a;
+}
+
+.stat-rate{
+font-size:24px;
+font-weight:900;
+margin-top:5px;
+}
+
+.key-grid{
+display:grid;
+grid-template-columns:repeat(7,1fr);
+gap:6px;
+}
+
+.key{
+height:48px;
+border:none;
+border-radius:12px;
+background:#222;
+color:#fff;
+font-size:18px;
+font-weight:900;
+cursor:pointer;
+}
+
+.history-list{
+display:flex;
+flex-direction:column;
+gap:8px;
+}
+
+.h-item{
+border:1px solid #555;
+border-radius:12px;
+padding:10px;
+background:#1a1a1a;
+}
+
+.h-grid{
+display:grid;
+grid-template-columns:1fr 1fr 1fr;
+gap:8px;
+margin-top:8px;
+}
+
+.hit{
+background:#16a34a;
+color:#111;
+padding:8px;
+border-radius:10px;
+text-align:center;
+font-weight:900;
+}
+
+.miss{
+background:#dc2626;
+color:#fff;
+padding:8px;
+border-radius:10px;
+text-align:center;
+font-weight:900;
+}
+
+.draw{
+background:#64748b;
+color:#fff;
+padding:8px;
+border-radius:10px;
+text-align:center;
+font-weight:900;
+}
+
+@media(max-width:700px){
+
+.predict-line{
+font-size:20px;
+}
+
+.key{
+height:40px;
+font-size:14px;
+}
+
+.card-cell{
+height:50px;
+font-size:18px;
+}
+
+}
+
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<div class="logo">
+<div class="logo-title">HMR Card Counting</div>
+<div class="logo-sub">MATRIX × RUNNING × HE</div>
+</div>
+
+<div class="top">
+
+<div class="side">
+<div class="side-title">PLAYER</div>
+
+<div class="card-grid">
+<div class="card-cell" data-index="0"></div>
+<div class="card-cell" data-index="1"></div>
+<div class="card-cell span2" data-index="4"></div>
+</div>
+
+</div>
+
+<div class="side">
+
+<div class="side-title">BANKER</div>
+
+<div class="card-grid">
+<div class="card-cell" data-index="2"></div>
+<div class="card-cell" data-index="3"></div>
+<div class="card-cell span2" data-index="5"></div>
+</div>
+
+</div>
+
+</div>
+
+<div class="main-panel">
+
+<div class="info-row">
+
+<div class="badge player" id="playerScore">閒 0</div>
+
+<div class="badge banker" id="bankerScore">莊 0</div>
+
+<div class="winner" id="winnerText">和局</div>
+
+<button class="btn" id="nextBtn">下一局</button>
+
+<button class="btn" id="clearBtn">清除本局</button>
+
+</div>
+
+</div>
+
+<div class="predict">
+
+<div class="predict-line" id="predictLine">
+M:-　R:-　H:-
+</div>
+
+<div class="predict-meta" id="predictMeta">
+HE值: -
+</div>
+
+<div class="stats">
+
+<div class="stat">
+<div>M勝率</div>
+<div class="stat-rate" id="mRate">0%</div>
+</div>
+
+<div class="stat">
+<div>R勝率</div>
+<div class="stat-rate" id="rRate">0%</div>
+</div>
+
+<div class="stat">
+<div>H勝率</div>
+<div class="stat-rate" id="hRate">0%</div>
+</div>
+
+</div>
+
+</div>
+
+<div class="keys-panel">
+
+<div class="key-grid">
+
+<button class="key" data-card="A">A</button>
+<button class="key" data-card="2">2</button>
+<button class="key" data-card="3">3</button>
+<button class="key" data-card="4">4</button>
+<button class="key" data-card="5">5</button>
+<button class="key" data-card="6">6</button>
+<button class="key" data-card="7">7</button>
+<button class="key" data-card="8">8</button>
+<button class="key" data-card="9">9</button>
+<button class="key" data-card="10">10</button>
+<button class="key" data-card="J">J</button>
+<button class="key" data-card="Q">Q</button>
+<button class="key" data-card="K">K</button>
+
+<button class="key" id="skipBtn">不補</button>
+
+</div>
+
+</div>
+
+<div class="history-panel">
+
+<button class="btn" id="clearHistoryBtn">
+清除歷史
+</button>
+
+<div class="history-list" id="historyList"></div>
+
+</div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY='hmr_system'
+
+let values=['','','','','','']
+let step=0
+
+let historyData=[]
+let pendingPrediction=null
+
+const cells=document.querySelectorAll('.card-cell')
+
+function getValue(card){
+
+if(!card) return 0
+
+if(card==='A') return 1
+
+if(
+card==='10'||
+card==='J'||
+card==='Q'||
+card==='K'
+){
+return 0
+}
+
+return parseInt(card)
+
+}
+
+function renderBoard(){
+
+cells.forEach(cell=>{
+
+const idx=parseInt(cell.dataset.index)
+
+cell.innerText=values[idx]
+
+})
+
+}
+
+function getPlayerTotal(){
+
+return (
+getValue(values[0])+
+getValue(values[1])+
+getValue(values[4])
+)%10
+
+}
+
+function getBankerTotal(){
+
+return (
+getValue(values[2])+
+getValue(values[3])+
+getValue(values[5])
+)%10
+
+}
+
+function getActual(){
+
+const p=getPlayerTotal()
+const b=getBankerTotal()
+
+if(p>b) return '閒'
+
+if(b>p) return '莊'
+
+return '和'
+
+}
+
+function evaluateM(){
+
+const p=getPlayerTotal()
+const b=getBankerTotal()
+
+return p>=b?'閒':'莊'
+
+}
+
+function evaluateR(){
+
+const total=
+getPlayerTotal()+
+getBankerTotal()
+
+return total%2===0?'閒':'莊'
+
+}
+
+function diffBigSmall(a,b){
+
+return Math.max(a,b)-Math.min(a,b)
+
+}
+
+function normalizeHE(v){
+
+while(v>3){
+
+v=v/2
+
+}
+
+return v
+
+}
+
+function evaluateHE(){
+
+const playerCards=[
+values[0],
+values[1],
+values[4]
+].filter(Boolean)
+
+const bankerCards=[
+values[2],
+values[3],
+values[5]
+].filter(Boolean)
+
+if(
+playerCards.length<2||
+bankerCards.length<2
+){
+return {
+pick:'-',
+value:'-'
+}
+}
+
+const p1=getValue(playerCards[0])
+const p2=getValue(playerCards[1])
+
+const b1=getValue(bankerCards[0])
+const b2=getValue(bankerCards[1])
+
+const pBase=diffBigSmall(p1,p2)
+
+const bBase=diffBigSmall(b1,b2)
+
+let result=diffBigSmall(
+pBase,
+bBase
+)
+
+const pThird=playerCards[2]
+const bThird=bankerCards[2]
+
+if(pThird||bThird){
+
+const pThirdVal=
+pThird?
+getValue(pThird)/2
+:0
+
+const bThirdVal=
+bThird?
+getValue(bThird)/2
+:0
+
+const extra=diffBigSmall(
+pThirdVal,
+bThirdVal
+)
+
+result=diffBigSmall(
+result,
+extra
+)
+
+}else{
+
+result=result/2
+result=result/2
+
+}
+
+result=normalizeHE(result)
+
+let pick='閒'
+
+if(result>=2&&result<=3){
+
+pick='莊'
+
+}
+
+if(result>=1&&result<=2){
+
+pick='閒'
+
+}
+
+return {
+pick,
+value:result
+}
+
+}
+
+function renderPredict(){
+
+const m=evaluateM()
+
+const r=evaluateR()
+
+const h=evaluateHE()
+
+document.getElementById('predictLine').innerHTML=
+'M:'+m+
+'　R:'+r+
+'　H:'+h.pick
+
+document.getElementById('predictMeta').innerHTML=
+'HE值: '+h.value
+
+}
+
+function renderResult(){
+
+document.getElementById('playerScore').innerHTML=
+'閒 '+getPlayerTotal()
+
+document.getElementById('bankerScore').innerHTML=
+'莊 '+getBankerTotal()
+
+const actual=getActual()
+
+document.getElementById('winnerText').innerHTML=
+actual==='和'
+?'和局'
+:actual+'贏'
+
+}
+
+function calcRate(key){
+
+const valid=historyData.filter(
+x=>x.actual!=='和'
+)
+
+if(valid.length===0) return 0
+
+const hit=valid.filter(
+x=>x[key+'Status']==='準'
+).length
+
+return Math.round(
+(hit/valid.length)*100
+)
+
+}
+
+function renderRates(){
+
+document.getElementById('mRate').innerHTML=
+calcRate('m')+'%'
+
+document.getElementById('rRate').innerHTML=
+calcRate('r')+'%'
+
+document.getElementById('hRate').innerHTML=
+calcRate('h')+'%'
+
+}
+
+function renderHistory(){
+
+const list=[]
+
+if(
+pendingPrediction&&
+historyData.length>0
+){
+
+list.push({
+...pendingPrediction,
+live:true
+})
+
+}
+
+list.push(...historyData)
+
+document.getElementById('historyList').innerHTML=
+list.map(item=>{
+
+const mClass=
+item.mStatus==='準'
+?'hit'
+:item.mStatus==='失敗'
+?'miss'
+:'draw'
+
+const rClass=
+item.rStatus==='準'
+?'hit'
+:item.rStatus==='失敗'
+?'miss'
+:'draw'
+
+const hClass=
+item.hStatus==='準'
+?'hit'
+:item.hStatus==='失敗'
+?'miss'
+:'draw'
+
+return `
+
+<div class="h-item">
+
+<div>
+${item.live?'待開局':'已開牌局'}
+</div>
+
+<div class="h-grid">
+
+<div class="${mClass}">
+M:${item.mPick}<br>
+${item.mStatus}
+</div>
+
+<div class="${rClass}">
+R:${item.rPick}<br>
+${item.rStatus}
+</div>
+
+<div class="${hClass}">
+H:${item.hPick}<br>
+${item.hStatus}
+</div>
+
+</div>
+
+<div style="margin-top:8px;">
+實際結果:
+${item.actual}
+</div>
+
+</div>
+
+`
+
+}).join('')
+
+}
+
+function renderAll(){
+
+renderBoard()
+
+renderPredict()
+
+renderResult()
+
+renderRates()
+
+renderHistory()
+
+saveStorage()
+
+}
+
+function inputCard(card){
+
+if(step>=6) return
+
+values[step]=card
+
+step++
+
+renderAll()
+
+}
+
+function skipCard(){
+
+if(step>=6) return
+
+step++
+
+renderAll()
+
+}
+
+function getHistoryStatus(pred,actual){
+
+if(actual==='和') return '-'
+
+return pred===actual
+?'準'
+:'失敗'
+
+}
+
+function nextRound(){
+
+if(
+!values[0]||
+!values[1]||
+!values[2]||
+!values[3]
+){
+alert('請至少輸入前四張')
+return
+}
+
+const actual=getActual()
+
+if(pendingPrediction){
+
+historyData.unshift({
+
+mPick:pendingPrediction.mPick,
+rPick:pendingPrediction.rPick,
+hPick:pendingPrediction.hPick,
+
+actual,
+
+mStatus:getHistoryStatus(
+pendingPrediction.mPick,
+actual
+),
+
+rStatus:getHistoryStatus(
+pendingPrediction.rPick,
+actual
+),
+
+hStatus:getHistoryStatus(
+pendingPrediction.hPick,
+actual
+)
+
+})
+
+historyData=historyData.slice(0,10)
+
+}
+
+const h=evaluateHE()
+
+pendingPrediction={
+
+mPick:evaluateM(),
+rPick:evaluateR(),
+hPick:h.pick,
+
+actual:'待開',
+
+mStatus:'-',
+rStatus:'-',
+hStatus:'-'
+
+}
+
+values=['','','','','','']
+
+step=0
+
+renderAll()
+
+}
+
+function clearBoard(){
+
+values=['','','','','','']
+
+step=0
+
+renderAll()
+
+}
+
+function clearHistory(){
+
+historyData=[]
+
+pendingPrediction=null
+
+renderAll()
+
+}
+
+function saveStorage(){
+
+localStorage.setItem(
+STORAGE_KEY,
+JSON.stringify({
+
+values,
+step,
+historyData,
+pendingPrediction
+
+})
+)
+
+}
+
+function loadStorage(){
+
+const raw=localStorage.getItem(
+STORAGE_KEY
+)
+
+if(!raw) return
+
+const data=JSON.parse(raw)
+
+values=data.values||values
+
+step=data.step||0
+
+historyData=data.historyData||[]
+
+pendingPrediction=
+data.pendingPrediction||null
+
+}
+
+document.querySelectorAll('[data-card]')
+.forEach(btn=>{
+
+btn.onclick=()=>{
+
+inputCard(
+btn.dataset.card
+)
+
+}
+
+})
+
+document.getElementById('skipBtn')
+.onclick=skipCard
+
+document.getElementById('nextBtn')
+.onclick=nextRound
+
+document.getElementById('clearBtn')
+.onclick=clearBoard
+
+document.getElementById('clearHistoryBtn')
+.onclick=clearHistory
+
+loadStorage()
+
+renderAll()
+
+</script>
+
+</body>
+</html>
